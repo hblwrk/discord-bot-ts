@@ -3,7 +3,6 @@ import moment from "moment-timezone";
 import Schedule from "node-schedule";
 import {isEarlyClose, isHoliday} from "us-equity-market-calendar";
 import {
-  getAssetByName,
   type CalendarReminderAsset,
   type EarningsReminderAsset,
 } from "./assets.ts";
@@ -47,11 +46,6 @@ import {
 const logger = getLogger();
 const noMentions = {
   parse: [],
-};
-type FileAnnouncementAsset = {
-  fileContent?: Buffer | undefined;
-  fileName?: string | undefined;
-  name: string;
 };
 const calendarReminderAnnouncementSource = "calendar-reminder";
 const earningsReminderSource = "earnings-reminder";
@@ -873,7 +867,6 @@ function getMncAnnouncementContent(date: string, summary: string | undefined): s
 export function startOtherTimers(
   client: TimerClient,
   channelID: string,
-  assets: FileAnnouncementAsset[],
   tickers: Ticker[],
   calendarReminderAssets: CalendarReminderAsset[] = [],
   earningsReminderAssets: EarningsReminderAsset[] = [],
@@ -892,27 +885,6 @@ export function startOtherTimers(
     logger,
   });
   calendarFollowUps.start();
-  const ruleFriday = createRecurrenceRule({
-    hour: 8,
-    minute: 0,
-    dayOfWeek: [5],
-    tz: europeBerlinTimezone,
-  });
-
-  Schedule.scheduleJob(ruleFriday, async () => {
-    const fridayAsset = getAssetByName("freitag", assets);
-    if (!fridayAsset?.fileContent || !fridayAsset.fileName) {
-      logger.log(
-        "warn",
-        "Skipping friday announcement: asset missing or incomplete.",
-      );
-      return;
-    }
-
-    const fridayFile = new AttachmentBuilder(Buffer.from(fridayAsset.fileContent), {name: fridayAsset.fileName});
-    await sendAnnouncement(client, channelID, {files: [fridayFile]}, "friday");
-  });
-
   const ruleEarnings = createRecurrenceRule({
     hour: 19,
     minute: 30,

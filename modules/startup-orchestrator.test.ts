@@ -214,7 +214,6 @@ describe("startBot", () => {
       expect.anything(),
       "other",
       [],
-      [],
       calendarReminderAssets,
       earningsReminderAssets,
       undefined,
@@ -264,7 +263,6 @@ describe("startBot", () => {
     expect(mocks.startOtherTimers).toHaveBeenCalledWith(
       expect.anything(),
       "other",
-      [],
       [],
       [],
       [],

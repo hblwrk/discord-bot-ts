@@ -6,7 +6,6 @@ import {
 import {
   addExpectedMovesToEarningsEventsMock,
   createClientWithChannel,
-  getAssetByNameMock,
   getCalendarEventsMock,
   getCalendarEventsResultMock,
   getCalendarOfficialSummaryMock,
@@ -124,12 +123,10 @@ describe("timers: other announcements", () => {
   beforeEach(resetTimerMocks);
   afterEach(restoreTimerMocks);
 
-  test("startOtherTimers schedules all other jobs and sends Friday asset", async () => {
-    const {client, send} = createClientWithChannel();
-    const assets = [{name: "freitag"}];
+  test("startOtherTimers schedules all other jobs", async () => {
+    const {client} = createClientWithChannel();
 
-    startOtherTimers(client, "channel-id", assets, []);
-    const fridayJob = getScheduledJobByTime(8, 0, "Europe/Berlin");
+    startOtherTimers(client, "channel-id", []);
     const dailyEarningsWarmupJob = getScheduledJobByTime(19, 28, "Europe/Berlin");
     const dailyEarningsJob = getScheduledJobByTime(19, 30, "Europe/Berlin");
     const weeklyEarningsWarmupJob = getScheduledJobByTime(23, 28, "Europe/Berlin");
@@ -144,12 +141,7 @@ describe("timers: other announcements", () => {
       5 === (job.rule.dayOfWeek[0] as MockRange).end);
     const weeklyCalendarJob = getScheduledJobByTime(23, 45, "Europe/Berlin");
 
-    expect(scheduleJobMock).toHaveBeenCalledTimes(8);
-    expect(fridayJob.rule).toEqual(expect.objectContaining({
-      hour: 8,
-      minute: 0,
-      tz: "Europe/Berlin",
-    }));
+    expect(scheduleJobMock).toHaveBeenCalledTimes(7);
     expect(dailyEarningsJob.rule.dayOfWeek).toEqual([expect.objectContaining({start: 0, end: 6})]);
     expect(dailyEarningsWarmupJob.rule.dayOfWeek).toEqual([expect.objectContaining({start: 0, end: 6})]);
     expect(weeklyEarningsWarmupJob.rule).toEqual(expect.objectContaining({
@@ -179,13 +171,6 @@ describe("timers: other announcements", () => {
     expect(`${weeklyCalendarJob.rule.hour}:${weeklyCalendarJob.rule.minute}`).not.toBe(
       `${weeklyEarningsJob.rule.hour}:${weeklyEarningsJob.rule.minute}`,
     );
-
-    await fridayJob.callback();
-
-    expect(getAssetByNameMock).toHaveBeenCalledWith("freitag", assets);
-    expect(send).toHaveBeenCalledWith(expect.objectContaining({
-      files: expect.any(Array),
-    }));
   });
 
   test("startOtherTimers sends calendar reminders after the daily calendar post", async () => {
@@ -199,7 +184,7 @@ describe("timers: other announcements", () => {
       },
     ]);
 
-    startOtherTimers(client, "channel-id", [], [], [createCalendarReminderAsset({
+    startOtherTimers(client, "channel-id", [], [createCalendarReminderAsset({
       name: "us-cpi-1h",
       eventNameSubstrings: ["consumer price index", "cpi"],
       countryFlags: ["🇺🇸"],
@@ -250,7 +235,7 @@ describe("timers: other announcements", () => {
       ],
     });
 
-    startOtherTimers(client, "channel-id", [], [], [createCalendarReminderAsset({
+    startOtherTimers(client, "channel-id", [], [createCalendarReminderAsset({
       name: "us-cpi-1h",
       eventNameSubstrings: ["cpi"],
       countryFlags: ["🇺🇸"],
@@ -307,7 +292,7 @@ describe("timers: other announcements", () => {
       },
     ]);
 
-    startOtherTimers(client, "channel-id", [], [], [createCalendarReminderAsset({
+    startOtherTimers(client, "channel-id", [], [createCalendarReminderAsset({
       name: "us-cpi-1h",
       eventNameSubstrings: ["cpi"],
       countryFlags: ["🇺🇸"],
@@ -352,7 +337,7 @@ describe("timers: other announcements", () => {
       ],
     });
 
-    startOtherTimers(client, "channel-id", [], [], [createCalendarReminderAsset({
+    startOtherTimers(client, "channel-id", [], [createCalendarReminderAsset({
       name: "us-cpi-1h",
       eventNameSubstrings: ["cpi"],
       countryFlags: ["🇺🇸"],
@@ -417,7 +402,7 @@ describe("timers: other announcements", () => {
       .mockReturnValueOnce(pendingFollowUpFetch)
       .mockResolvedValue({events: releasedEvents, status: "ok"});
 
-    startOtherTimers(client, "channel-id", [], [], [createCalendarReminderAsset({
+    startOtherTimers(client, "channel-id", [], [createCalendarReminderAsset({
       name: "us-cpi-1h",
       eventNameSubstrings: ["cpi"],
       countryFlags: ["🇺🇸"],
@@ -467,7 +452,7 @@ describe("timers: other announcements", () => {
       url: "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250219a.htm",
     });
 
-    startOtherTimers(client, "channel-id", [], [], [createCalendarReminderAsset({
+    startOtherTimers(client, "channel-id", [], [createCalendarReminderAsset({
       name: "us-fomc-statement-1h",
       eventNameSubstrings: ["fomc statement"],
       countryFlags: ["🇺🇸"],
@@ -506,7 +491,7 @@ describe("timers: other announcements", () => {
       },
     ]);
 
-    startOtherTimers(client, "channel-id", [], [], [
+    startOtherTimers(client, "channel-id", [], [
       createCalendarReminderAsset({
         name: "wrong-country",
         eventNameSubstrings: ["cpi"],
@@ -558,7 +543,7 @@ describe("timers: other announcements", () => {
       },
     ]);
 
-    startOtherTimers(client, "channel-id", [], [], [
+    startOtherTimers(client, "channel-id", [], [
       createCalendarReminderAsset({
         name: "us-gdp-1h",
         eventNameSubstrings: ["gdp q/q"],
@@ -587,33 +572,6 @@ describe("timers: other announcements", () => {
     expect(fomcReminder.embeds[0]!.data.footer?.text).toBe("🕒 20:00 · 📅 2025-02-19");
   });
 
-  test("startOtherTimers skips Friday announcement when asset is unavailable", async () => {
-    const {client, send} = createClientWithChannel();
-    getAssetByNameMock.mockReturnValue(undefined);
-
-    startOtherTimers(client, "channel-id", [], []);
-    const fridayJob = getScheduledJobByTime(8, 0, "Europe/Berlin");
-    await fridayJob.callback();
-
-    expect(send).not.toHaveBeenCalled();
-    expect(loggerMock.log).toHaveBeenCalledWith(
-      "warn",
-      expect.stringContaining("Skipping friday announcement"),
-    );
-  });
-
-  test("startOtherTimers skips Friday announcement when asset is missing", async () => {
-    const {client, send} = createClientWithChannel();
-    getAssetByNameMock.mockReturnValueOnce(undefined);
-
-    startOtherTimers(client, "channel-id", [], []);
-    const fridayJob = getScheduledJobByTime(8, 0, "Europe/Berlin");
-    await fridayJob.callback();
-
-    expect(send).not.toHaveBeenCalled();
-    expect(loggerMock.log).toHaveBeenCalledWith("warn", "Skipping friday announcement: asset missing or incomplete.");
-  });
-
   test("startOtherTimers does not send earnings message when formatter returns none", async () => {
     const {client, send} = createClientWithChannel();
     getEarningsMessagesMock.mockReturnValue({
@@ -623,7 +581,7 @@ describe("timers: other announcements", () => {
       includedEvents: 0,
     });
 
-    startOtherTimers(client, "channel-id", [], []);
+    startOtherTimers(client, "channel-id", []);
     const dailyEarningsJob = getScheduledJobByTime(19, 30, "Europe/Berlin");
     await dailyEarningsJob.callback();
 
@@ -637,7 +595,7 @@ describe("timers: other announcements", () => {
     const {client, send} = createClientWithChannel();
     vi.setSystemTime(new Date("2025-02-21T19:30:00+01:00"));
 
-    startOtherTimers(client, "channel-id", [], []);
+    startOtherTimers(client, "channel-id", []);
     const dailyEarningsJob = getScheduledJobByTime(19, 30, "Europe/Berlin");
     await dailyEarningsJob.callback();
 
@@ -655,7 +613,7 @@ describe("timers: other announcements", () => {
     vi.setSystemTime(new Date("2025-07-03T19:30:00+02:00"));
     isHolidayMock.mockImplementation(date => "2025-07-04" === date);
 
-    startOtherTimers(client, "channel-id", [], []);
+    startOtherTimers(client, "channel-id", []);
     const dailyEarningsJob = getScheduledJobByTime(19, 30, "Europe/Berlin");
     await dailyEarningsJob.callback();
 
@@ -679,7 +637,7 @@ describe("timers: other announcements", () => {
       includedEvents: 1,
     });
 
-    startOtherTimers(client, "channel-id", [], []);
+    startOtherTimers(client, "channel-id", []);
     const dailyEarningsJob = getScheduledJobByTime(19, 30, "Europe/Berlin");
     await dailyEarningsJob.callback();
 
@@ -733,7 +691,7 @@ describe("timers: other announcements", () => {
       includedEvents: 1,
     });
 
-    startOtherTimers(client, "channel-id", [], []);
+    startOtherTimers(client, "channel-id", []);
     const dailyEarningsJob = getScheduledJobByTime(19, 30, "Europe/Berlin");
     await dailyEarningsJob.callback();
 
@@ -795,7 +753,7 @@ describe("timers: other announcements", () => {
       includedEvents: 3,
     });
 
-    startOtherTimers(client, "channel-id", [], []);
+    startOtherTimers(client, "channel-id", []);
     const dailyEarningsJob = getScheduledJobByTime(19, 30, "Europe/Berlin");
     await dailyEarningsJob.callback();
 
@@ -854,7 +812,7 @@ describe("timers: other announcements", () => {
       includedEvents: 1,
     });
 
-    startOtherTimers(client, "channel-id", [], []);
+    startOtherTimers(client, "channel-id", []);
     const dailyEarningsJob = getScheduledJobByTime(19, 30, "Europe/Berlin");
     await dailyEarningsJob.callback();
 
@@ -895,7 +853,7 @@ describe("timers: other announcements", () => {
       includedEvents: 9,
     });
 
-    startOtherTimers(client, "channel-id", [], []);
+    startOtherTimers(client, "channel-id", []);
     const dailyEarningsJob = getScheduledJobByTime(19, 30, "Europe/Berlin");
     await dailyEarningsJob.callback();
 
@@ -935,7 +893,7 @@ describe("timers: other announcements", () => {
       includedEvents: 20,
     });
 
-    startOtherTimers(client, "channel-id", [], []);
+    startOtherTimers(client, "channel-id", []);
     const dailyEarningsJob = getScheduledJobByTime(19, 30, "Europe/Berlin");
     await dailyEarningsJob.callback();
 
@@ -985,7 +943,7 @@ describe("timers: other announcements", () => {
       includedEvents: 1,
     });
 
-    startOtherTimers(client, "channel-id", [], [], [], [], "earnings-expectations-thread");
+    startOtherTimers(client, "channel-id", [], [], [], "earnings-expectations-thread");
     const dailyEarningsJob = getScheduledJobByTime(19, 30, "Europe/Berlin");
     await dailyEarningsJob.callback();
 
@@ -1010,7 +968,7 @@ describe("timers: other announcements", () => {
       includedEvents: 10,
     });
 
-    startOtherTimers(client, "channel-id", [], []);
+    startOtherTimers(client, "channel-id", []);
     const weeklyEarningsJob = getScheduledJobByTime(23, 30, "Europe/Berlin");
     await weeklyEarningsJob.callback();
 
@@ -1082,7 +1040,7 @@ describe("timers: other announcements", () => {
       includedEvents: 3,
     });
 
-    startOtherTimers(client, "channel-id", [], []);
+    startOtherTimers(client, "channel-id", []);
     const weeklyEarningsJob = getScheduledJobByTime(23, 30, "Europe/Berlin");
     await weeklyEarningsJob.callback();
 
@@ -1135,7 +1093,7 @@ describe("timers: other announcements", () => {
       status: "ok",
     });
 
-    startOtherTimers(client, "channel-id", [], [], [], [createEarningsReminderAsset({
+    startOtherTimers(client, "channel-id", [], [], [createEarningsReminderAsset({
       name: "big-tech-earnings",
       tickerSymbols: ["NVDA", "MSFT"],
       roleId: "role-456",
@@ -1180,7 +1138,7 @@ describe("timers: other announcements", () => {
       status: "ok",
     });
 
-    startOtherTimers(client, "channel-id", [], [], [], [
+    startOtherTimers(client, "channel-id", [], [], [
       createEarningsReminderAsset({
         name: "big-tech-earnings",
         tickerSymbols: [" nvda ", "msft"],
@@ -1224,7 +1182,7 @@ describe("timers: other announcements", () => {
       status: "ok",
     });
 
-    startOtherTimers(client, "channel-id", [], [], [], [createEarningsReminderAsset({
+    startOtherTimers(client, "channel-id", [], [], [createEarningsReminderAsset({
       name: "berkshire-earnings",
       tickerSymbols: ["BRK.B"],
       roleId: "role-456",
@@ -1254,7 +1212,7 @@ describe("timers: other announcements", () => {
       status: "ok",
     });
 
-    startOtherTimers(client, "channel-id", [], [], [], [createEarningsReminderAsset({
+    startOtherTimers(client, "channel-id", [], [], [createEarningsReminderAsset({
       name: "aapl-earnings",
       tickerSymbols: ["AAPL"],
       roleId: "   ",
@@ -1271,7 +1229,7 @@ describe("timers: other announcements", () => {
       status: "error",
     });
 
-    startOtherTimers(client, "channel-id", [], [], [], [createEarningsReminderAsset({
+    startOtherTimers(client, "channel-id", [], [], [createEarningsReminderAsset({
       name: "aapl-earnings",
       tickerSymbols: ["AAPL"],
       roleId: "role-456",
@@ -1297,7 +1255,7 @@ describe("timers: other announcements", () => {
       includedDays: 3,
     });
 
-    startOtherTimers(client, "channel-id", [], []);
+    startOtherTimers(client, "channel-id", []);
     const dailyCalendarJob = getScheduledJobByTime(8, 30, "Europe/Berlin");
     await dailyCalendarJob.callback();
 
@@ -1342,7 +1300,7 @@ describe("timers: other announcements", () => {
       includedDays: 3,
     });
 
-    startOtherTimers(client, "channel-id", [], []);
+    startOtherTimers(client, "channel-id", []);
     const weeklyCalendarJob = getScheduledJobByTime(23, 45, "Europe/Berlin");
     await weeklyCalendarJob.callback();
 
@@ -1389,7 +1347,7 @@ describe("timers: other announcements", () => {
       includedDays: 1,
     });
 
-    startOtherTimers(client, "channel-id", [], [], [], [], undefined, "trading-calendar-thread");
+    startOtherTimers(client, "channel-id", [], [], [], undefined, "trading-calendar-thread");
     const weeklyCalendarJob = getScheduledJobByTime(23, 45, "Europe/Berlin");
     await weeklyCalendarJob.callback();
 
@@ -1413,7 +1371,7 @@ describe("timers: other announcements", () => {
       includedDays: 4,
     });
 
-    startOtherTimers(client, "channel-id", [], []);
+    startOtherTimers(client, "channel-id", []);
     const dailyCalendarJob = getScheduledJobByTime(8, 30, "Europe/Berlin");
     await dailyCalendarJob.callback();
 

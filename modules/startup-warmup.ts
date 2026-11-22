@@ -124,7 +124,6 @@ export async function warmRemoteData({
     dependencies.startOtherTimers(
       client,
       channelOtherId,
-      sharedData.assets,
       sharedData.tickers,
       sharedData.calendarReminderAssets,
       sharedData.earningsReminderAssets,
