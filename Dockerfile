@@ -20,11 +20,11 @@ WORKDIR /tmp
 
 RUN apt-get update \
     && apt-get install --download-only --reinstall --no-install-recommends -y \
-      "libssl3t64=3.5.7-1~deb13u3" "zlib1g=1:1.3.dfsg+really1.3.1-1+deb13u1" \
+      "libssl3t64=3.5.10-1~deb13u1" "zlib1g=1:1.3.dfsg+really1.3.1-1+deb13u1" \
     && mkdir -p /patch/var/lib/dpkg/status.d /tmp/libssl-control /tmp/zlib-control \
-    && dpkg-deb --extract /var/cache/apt/archives/libssl3t64_3.5.7-1~deb13u3_amd64.deb /patch \
-    && dpkg-deb --field /var/cache/apt/archives/libssl3t64_3.5.7-1~deb13u3_amd64.deb > /patch/var/lib/dpkg/status.d/libssl3t64 \
-    && dpkg-deb --control /var/cache/apt/archives/libssl3t64_3.5.7-1~deb13u3_amd64.deb /tmp/libssl-control \
+    && dpkg-deb --extract /var/cache/apt/archives/libssl3t64_3.5.10-1~deb13u1_amd64.deb /patch \
+    && dpkg-deb --field /var/cache/apt/archives/libssl3t64_3.5.10-1~deb13u1_amd64.deb > /patch/var/lib/dpkg/status.d/libssl3t64 \
+    && dpkg-deb --control /var/cache/apt/archives/libssl3t64_3.5.10-1~deb13u1_amd64.deb /tmp/libssl-control \
     && cp /tmp/libssl-control/md5sums /patch/var/lib/dpkg/status.d/libssl3t64.md5sums \
     && dpkg-deb --extract /var/cache/apt/archives/zlib1g_*_amd64.deb /patch \
     && dpkg-deb --field /var/cache/apt/archives/zlib1g_*_amd64.deb > /patch/var/lib/dpkg/status.d/zlib1g \
