@@ -20,7 +20,7 @@
   },
   "keywords": [],
   "dependencies": {
-    "@dxfeed/dxlink-api": "^0.9.0",
+    "@dxfeed/dxlink-api": "^0.10.0",
     "@tastytrade/api": "^7.0.2",
     "axios": "^1.21.1",
     "class-transformer": "^0.5.1",
