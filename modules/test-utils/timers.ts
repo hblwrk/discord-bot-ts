@@ -29,7 +29,6 @@ const attachmentBuilderMock = vi.fn().mockImplementation(function mockAttachment
 
 const isEarlyCloseMock = vi.fn();
 const isHolidayMock = vi.fn();
-const getAssetByNameMock = vi.fn();
 const getCalendarEventsMock = vi.fn();
 const getCalendarEventsResultMock = vi.fn();
 const getCalendarMessagesMock = vi.fn();
@@ -93,10 +92,6 @@ vi.mock("node-schedule", () => ({
 vi.mock("us-equity-market-calendar", () => ({
   isEarlyClose: (...args: unknown[]) => isEarlyCloseMock(...args),
   isHoliday: (...args: unknown[]) => isHolidayMock(...args),
-}));
-
-vi.mock("../assets.ts", () => ({
-  getAssetByName: (...args: unknown[]) => getAssetByNameMock(...args),
 }));
 
 vi.mock("../calendar.ts", () => ({
@@ -262,10 +257,6 @@ export function resetTimerMocks() {
   isHolidayMock.mockReturnValue(false);
   getMncMock.mockResolvedValue(Buffer.from("mnc-pdf"));
   getMncSummaryMock.mockResolvedValue(undefined);
-  getAssetByNameMock.mockReturnValue({
-    fileContent: Buffer.from("freitag"),
-    fileName: "freitag.png",
-  });
   getEarningsResultMock.mockResolvedValue({
     events: [],
     status: "ok",
@@ -309,7 +300,6 @@ export {
   createClientWithChannel,
   createClientWithoutChannel,
   findMarketOpenSentimentPollMessageMock,
-  getAssetByNameMock,
   getCalendarEventsMock,
   getCalendarEventsResultMock,
   getCalendarMessagesMock,
