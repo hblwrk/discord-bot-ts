@@ -66,6 +66,8 @@ The bot is deployed at our server, running as a docker container in Docker Swarm
 * The server gets notified via webhook with the image digest and commit SHA to deploy.
 * The server-side redeploy script verifies that exact image digest and commit binding, then only deploys production after staging reports `/api/v1/ready`.
 
+The `redeploy` job succeeds as soon as the webhook accepts the request. The webhook starts `tools/redeploy.sh` without waiting for it, so a failed signature check, staging gate, or Swarm update leaves the workflow green. To confirm a rollout, compare the image digest that `docker service ps --no-trunc discord-bot-ts_production_bot` reports on the server with the digest of the `build` job.
+
 The webhook runs as a user-mode `systemd` service for user `mheiland`, all relevant configuration can be found at that user's home directory.
 
 Relevant activities like production deployment are reported to a channel at Discord.

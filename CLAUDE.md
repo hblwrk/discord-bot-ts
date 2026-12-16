@@ -44,6 +44,7 @@ Earnings parser tests use two fixture tiers:
 - Local dev reads `config.json` at the repo root. It contains secrets — gitignored, never log it, never paste contents into commits, PRs, or external tools.
 - Production reads Docker secrets prefixed by environment: `production_*` or `staging_*`. Resolution is environment-scoped — exactly one prefix is mounted, selected by the `environment` secret. Mounting both, or neither, is a startup error. Don't add code paths that read both prefixes or fall back across them.
 - `HEALTHCHECK_PORT` (default 11312) and `LOGLEVEL` are the env-var overrides recognised by the bot. `healthcheck.js` calls `/api/v1/health`; keep that endpoint working when touching the HTTP server.
+- The hblwrk production deployment sets `ai_provider` to `openai`. The code default `gemini` applies only when the secret is unset, so diagnose production AI incidents through `modules/openai.ts`, not the Gemini path.
 
 ## CI/CD invariants
 
