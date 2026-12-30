@@ -10,6 +10,7 @@
     "modules/**/*.d.ts",
     "modules/**/*.test.ts",
     "modules/test-utils/**/*.ts",
+    "tools/**/*.test.ts",
     "vitest.config.ts"
   ],
   "exclude": []
