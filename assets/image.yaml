@@ -186,7 +186,7 @@
   location: dracoon
   locationId: V8j8TEN9VCcSVQ04y7RhHHPlJRNDur3t
 - name: violine
-  trigger: ["violine", "violin"]
+  trigger: ["violine"]
   fileName: violine.gif
   title: "Kleinste Violine der Welt, für dich."
   location: dracoon
@@ -234,7 +234,7 @@
   location: dracoon
   locationId: vClJcDQxVOTVQ1TcsxUDlxOMG9Kw4QYR
 - name: stabil
-  trigger: ["rühl", "stabil"]
+  trigger: ["stabil"]
   fileName: stabil.gif
   title: "Stabilität ist alles!"
   location: dracoon
@@ -413,3 +413,9 @@
   title: "Jpow WTF?"
   location: dracoon
   locationId: 2KSGJhxK3qEQReo5QR5Y1QCrFBx3l59x
+- name: diversified
+  trigger: ["diversified"]
+  fileName: diversified.png
+  title: "Diversified"
+  location: dracoon
+  locationId: ejiYhinAA4pyLgT4WiGh89M5euPfYJaF
