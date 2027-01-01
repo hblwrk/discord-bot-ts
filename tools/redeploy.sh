@@ -27,6 +27,11 @@ staging_service_name="discord-bot-ts_staging_bot"
 production_service_name="discord-bot-ts_production_bot"
 staging_compose_file="docker-compose-staging.yml"
 production_compose_file="docker-compose-production.yml"
+state_directory="$(cd "$(dirname "$0")" && pwd)"
+lock_file="${state_directory}/.redeploy.lock"
+latest_request_file="${state_directory}/.redeploy.latest"
+# Exceeds two complete rollouts, each bounded by the health check timeouts.
+lock_timeout_seconds=1800
 verify_output_file="$(mktemp)"
 rendered_staging_compose_file="$(mktemp)"
 rendered_production_compose_file="$(mktemp)"
@@ -222,6 +227,46 @@ wait_for_service_healthy() {
   return 1
 }
 
+# "docker stack rm" returns before containers and networks are gone. The next
+# rollout reuses the stack name, so the lock is held until they are removed.
+wait_for_staging_removed() {
+  local timeout_seconds=60
+  local interval_seconds=2
+  local elapsed_seconds=0
+  local stack_filter="label=com.docker.stack.namespace=discord-bot-ts_staging"
+
+  while [ "${elapsed_seconds}" -lt "${timeout_seconds}" ]; do
+    if [ -z "$(docker ps -q --filter "${stack_filter}")" ] \
+      && [ -z "$(docker network ls -q --filter "${stack_filter}")" ]; then
+      return 0
+    fi
+
+    sleep "${interval_seconds}"
+    elapsed_seconds=$((elapsed_seconds + interval_seconds))
+  done
+
+  echo "Staging resources still present after ${timeout_seconds} seconds."
+}
+
+# Waiting rollouts acquire the lock in no particular order. The most recent
+# request is recorded so that an older one gives way instead of deploying last.
+record_latest_request() {
+  local pending_file="${latest_request_file}.$$"
+
+  printf '%s\n' "${image_digest}" >"${pending_file}"
+  mv -f "${pending_file}" "${latest_request_file}"
+}
+
+# The lock belongs to file descriptor 9, so it is released on any script exit.
+acquire_deploy_lock() {
+  exec 9>"${lock_file}"
+
+  if ! flock -w "${lock_timeout_seconds}" 9; then
+    echo "Could not acquire the redeploy lock within ${lock_timeout_seconds} seconds, not deploying."
+    return 1
+  fi
+}
+
 signature_valid=false
 if /usr/bin/cosign verify \
   --key /home/user/cosign.pub \
@@ -242,6 +287,18 @@ elif grep -q "signature not found in transparency log" "${verify_output_file}"; 
 fi
 
 if [ true = "${signature_valid}" ]; then
+  # Only verified requests are recorded, so an unsigned one displaces nothing.
+  record_latest_request
+
+  if ! acquire_deploy_lock; then
+    exit 25
+  fi
+
+  if [ "$(cat "${latest_request_file}")" != "${image_digest}" ]; then
+    echo "A newer redeploy request supersedes ${image}, not deploying."
+    exit 0
+  fi
+
   render_compose_file "${staging_compose_file}" "${rendered_staging_compose_file}"
   render_compose_file "${production_compose_file}" "${rendered_production_compose_file}"
 
@@ -260,6 +317,7 @@ if [ true = "${signature_valid}" ]; then
   fi
 
   docker stack rm discord-bot-ts_staging
+  wait_for_staging_removed
   docker system prune -f
   exit 0
 fi

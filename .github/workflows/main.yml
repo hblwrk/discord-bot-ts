@@ -175,7 +175,23 @@ jobs:
 
     if: github.ref == 'refs/heads/main'
     steps:
+      # Runs of commits merged in quick succession finish in any order. Only the
+      # head of main is deployed, so an older run cannot replace a newer image.
+      - name: Check that this commit is the head of main
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head_sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)"
+          if [ "${head_sha}" = "${GITHUB_SHA}" ]; then
+            echo "current=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "current=false" >> "${GITHUB_OUTPUT}"
+            echo "::notice::Skipping redeploy of ${GITHUB_SHA}, main is at ${head_sha}."
+          fi
+
       - name: Redeploy docker swarm stack via webhook
+        if: steps.head.outputs.current == 'true'
         env:
           REDEPLOY_URL: ${{ secrets.REDEPLOY_URL }}
           REDEPLOY_AUTH: ${{ secrets.REDEPLOY_AUTH }}
@@ -189,6 +205,7 @@ jobs:
             "${REDEPLOY_URL}"
 
       - name: Actions Status Discord
+        if: steps.head.outputs.current == 'true'
         uses: sarisia/actions-status-discord@v1
         with:
           webhook: ${{ secrets.DISCORD_WEBHOOK }}

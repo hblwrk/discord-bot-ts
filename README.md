@@ -68,6 +68,10 @@ The bot is deployed at our server, running as a docker container in Docker Swarm
 
 The `redeploy` job succeeds as soon as the webhook accepts the request. The webhook starts `tools/redeploy.sh` without waiting for it, so a failed signature check, staging gate, or Swarm update leaves the workflow green. To confirm a rollout, compare the image digest that `docker service ps --no-trunc discord-bot-ts_production_bot` reports on the server with the digest of the `build` job.
 
+Rollouts run one at a time. The `redeploy` job only calls the webhook if its commit is the head of `main`, so a run that finishes after a newer merge is skipped, and so is a re-run of an older commit. To roll back, revert the change on `main`. On the server, `redeploy.sh` holds a lock (`flock`) for the whole rollout and gives up after waiting 30 minutes for it. A waiting rollout gives way to a more recent request. The script keeps `.redeploy.lock` and `.redeploy.latest` next to itself, so its directory needs to be writable for the webhook user.
+
+The server runs its own copy of `tools/redeploy.sh`. A change to the script takes effect once that copy is replaced.
+
 The webhook runs as a user-mode `systemd` service for user `mheiland`, all relevant configuration can be found at that user's home directory.
 
 Relevant activities like production deployment are reported to a channel at Discord.
